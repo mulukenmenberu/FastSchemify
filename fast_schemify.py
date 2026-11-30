@@ -58,7 +58,7 @@ class FastSchemify:
         
         self.schema_discovery = SchemaDiscovery(self.db_connection)
         self.schemas = self.schema_discovery.discover_all_schemas()
-        print(f"✓ Discovered {len(self.schemas)} tables/collections")
+        print(f"✓ Discovered {len(self.schemas)} tables")
     
     def generate(self):
         """Generate the FastAPI project"""
@@ -169,7 +169,6 @@ class Settings(BaseSettings):
     db_name: Optional[str] = None
     db_user: Optional[str] = None
     db_password: Optional[str] = None
-    db_uri: Optional[str] = None
     sqlite_path: Optional[str] = None
     
     # API settings

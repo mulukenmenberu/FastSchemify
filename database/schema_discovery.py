@@ -1,11 +1,8 @@
 """
 Schema discovery and inference module
 """
-from typing import Dict, Any, List, Optional
-from database.connections import DatabaseConnection, get_database_connection
-from sqlalchemy import MetaData, Table, select
-from sqlalchemy.engine import Engine
-from pymongo import MongoClient
+from typing import Dict, Any, Optional
+from database.connections import DatabaseConnection
 
 
 class SchemaDiscovery:
@@ -16,7 +13,7 @@ class SchemaDiscovery:
         self.schemas: Dict[str, Dict[str, Any]] = {}
     
     def discover_all_schemas(self) -> Dict[str, Dict[str, Any]]:
-        """Discover schemas for all tables/collections"""
+        """Discover schemas for all tables"""
         tables = self.db_connection.get_tables()
         for table_name in tables:
             self.schemas[table_name] = self.db_connection.get_schema(table_name)

@@ -1,83 +1,56 @@
 <div align="center">
-  <img src="logo.png" alt="FastSchemify Logo" width="200"/>
-  
+  <img src="logo.png" alt="FastSchemify logo" width="200"/>
+
   # FastSchemify
-  
-  > Automatically generate production-ready FastAPI REST APIs from your existing database schema. Zero boilerplate, maximum productivity.
+
+  Connect to an existing SQL database and generate a FastAPI project with CRUD endpoints for every table.
 </div>
 
-[![Python Version](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Python](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-009688.svg)](https://fastapi.tiangolo.com/)
 
-##  Overview
+FastSchemify reads the live schema of a relational database and writes a runnable FastAPI application. Each table becomes a router with list, read, create, update, and delete endpoints, plus Pydantic request models and OpenAPI docs.
 
-FastAPI Schema Generator is a powerful tool that automatically generates complete, production-ready FastAPI applications from your database. Simply connect to your database, and get a fully functional REST API with CRUD operations, automatic schema validation, and OpenAPI documentation.
+It does not create or migrate the database. Point it at a database you already have.
 
-### Key Features
+## What you get
 
-- ⚡ **Zero Configuration** - Connect to your database and generate APIs instantly
-- ⚡ **Multi-Database Support** - MySQL, PostgreSQL, MongoDB (Comming soon), and SQLite
-- ⚡ **Automatic Schema Discovery** - Intelligently infers schemas from your database
-- ⚡ **Full CRUD Operations** - Create, Read, Update, Delete endpoints for every table
-- ⚡ **Auto-Generated Documentation** - Swagger/OpenAPI docs out of the box
-- ⚡ **Production-Ready Architecture** - Clean separation of concerns with services, models, and routers
-- 🔍 **Advanced Querying** - Built-in pagination, sorting, and condition-based filtering by any column
-- ⚡ **Type-Safe** - Full type hints and Pydantic validation
+- Schema discovery for tables, columns, types, nullability, defaults, primary keys, and foreign keys
+- A generated FastAPI app with a service layer, SQLAlchemy models, and Pydantic schemas
+- CRUD routes for every table
+- Pagination, sorting, and equality filters on list endpoints
+- Swagger UI and ReDoc from the generated OpenAPI schema
+- MySQL, PostgreSQL, and SQLite
 
-##  Quick Start
+The default generator uses SQLAlchemy ORM. A raw SQL mode is also available.
 
-### Installation
+## Supported databases
+
+| Database | `DB_TYPE` | Driver used by the generator |
+| --- | --- | --- |
+| MySQL | `mysql` | PyMySQL |
+| PostgreSQL | `postgresql` | psycopg2 |
+| SQLite | `sqlite` | the Python `sqlite3` module, or SQLAlchemy for ORM mode |
+
+## Requirements
+
+- Python 3.8 or newer
+- A reachable MySQL, PostgreSQL, or SQLite database
+
+## Install
 
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/fastapi-schema-generator.git
-cd fastapi-schema-generator
-
-# Install dependencies
+git clone https://github.com/mulukenmenberu/FastSchemify.git
+cd FastSchemify
 pip install -r requirements.txt
 ```
 
-### Generate Your First API
+## Configure
 
-1. **Configure your database** by creating a `.env` file:
+Create a `.env` file in the project root. FastSchemify reads it before generating.
 
-```env
-DB_TYPE=sqlite
-SQLITE_PATH=./database.db
-```
-
-2. **Generate the FastAPI project**:
-
-```bash
-python generate.py
-```
-
-3. **Run the generated API**:
-
-```bash
-cd generated_api
-pip install -r requirements.txt
-python app.py
-```
-
-4. **Access your API**:
-   - API: http://localhost:8000
-   - Swagger UI: http://localhost:8000/docs
-   - ReDoc: http://localhost:8000/redoc
-
-## 📖 Documentation
-
-### Database Configuration
-
-#### SQLite
-
-```env
-DB_TYPE=sqlite
-SQLITE_PATH=./database.db
-```
-
-#### MySQL
+### MySQL
 
 ```env
 DB_TYPE=mysql
@@ -88,7 +61,7 @@ DB_USER=your_username
 DB_PASSWORD=your_password
 ```
 
-#### PostgreSQL
+### PostgreSQL
 
 ```env
 DB_TYPE=postgresql
@@ -99,201 +72,160 @@ DB_USER=your_username
 DB_PASSWORD=your_password
 ```
 
-#### MongoDB (comming soon)
+`postgres` is accepted as an alias for `postgresql`.
+
+### SQLite
 
 ```env
-DB_TYPE=mongodb
-DB_HOST=localhost
-DB_PORT=27017
-DB_NAME=your_database
-DB_USER=your_username
-DB_PASSWORD=your_password
-
-# Or use a connection string
-DB_URI=mongodb://user:password@host:port/database
+DB_TYPE=sqlite
+SQLITE_PATH=./database.db
 ```
 
-### Generated API Structure
+`SQLITE_PATH` may be absolute or relative to the directory where you run the generator.
 
-For each table in your database, the generator creates:
+## Generate an API
 
+```bash
+python generate.py
 ```
+
+That script runs ORM mode and writes the project to `generated_api/`.
+
+```python
+from fast_schemify import FastSchemify
+
+generate = FastSchemify(type="orm", output="generated_api")
+generate.run()
+```
+
+`type` is `orm` (default) or `query`. `output` is the directory that receives the project. If that directory already exists, it is replaced.
+
+Raw SQL mode writes parameterized queries instead of SQLAlchemy models:
+
+```python
+generate = FastSchemify(type="query", output="generated_api_query")
+generate.run()
+```
+
+## Run the generated API
+
+```bash
+cd generated_api
+pip install -r requirements.txt
+python app.py
+```
+
+| URL | Purpose |
+| --- | --- |
+| http://localhost:8000 | Service info |
+| http://localhost:8000/docs | Swagger UI |
+| http://localhost:8000/redoc | ReDoc |
+| http://localhost:8000/health | Health check |
+| http://localhost:8000/openapi.json | OpenAPI schema |
+
+The generator copies your `.env` into the output directory when one exists. Otherwise it writes a `.env` from the settings it just used. A `.env.example` is always written.
+
+## Generated layout
+
+Names below follow your table names. `students` is only an example.
+
+```text
 generated_api/
-├── app.py                      # Main entry point
-├── requirements.txt           # Dependencies
-├── .env                       # Configuration
+├── app.py
+├── requirements.txt
+├── .env
+├── .env.example
+├── README.md
 └── app/
-    ├── main.py                # FastAPI application
+    ├── main.py
     ├── core/
-    │   └── config.py          # Settings management
-    ├── models/                # Database models
-    │   ├── database.py        # Database connection/engine
-    │   ├── students.py        # SQLAlchemy ORM models (ORM mode)
-    │   ├── courses.py
-    │   └── ...
-    ├── schemas/               # Pydantic validation schemas
-    │   ├── students.py        # Request/response schemas
-    │   ├── courses.py
-    │   └── ...
-    ├── services/              # Business logic layer
-    │   ├── students_service.py
-    │   ├── courses_service.py
-    │   └── ...
+    │   └── config.py
+    ├── models/
+    │   ├── database.py
+    │   └── students.py
+    ├── schemas/
+    │   └── students.py
+    ├── services/
+    │   └── students_service.py
     └── api/
         └── v1/
-            └── endpoints/     # REST API endpoints
-                ├── students.py
-                ├── courses.py
-                └── ...
+            └── endpoints/
+                └── students.py
 ```
 
-### API Endpoints
+ORM mode writes one SQLAlchemy model per table. Query mode writes a shared database connection module and puts SQL in the service layer.
 
-Each table automatically gets these endpoints:
+## Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/v1/{table}/` | List all items (paginated, filterable) |
-| `GET` | `/api/v1/{table}/{id}` | Get single item |
-| `POST` | `/api/v1/{table}/` | Create new item |
-| `PUT` | `/api/v1/{table}/{id}` | Full update |
-| `PATCH` | `/api/v1/{table}/{id}` | Partial update |
-| `DELETE` | `/api/v1/{table}/{id}` | Delete item |
-| `GET` | `/api/v1/{table}/count/total` | Get total count |
+Every table receives the same routes. `{table}` is the table name.
 
-### Query Parameters
+| Method | Path | Action |
+| --- | --- | --- |
+| `GET` | `/api/v1/{table}/` | List rows |
+| `GET` | `/api/v1/{table}/{id}` | Read one row by primary key |
+| `POST` | `/api/v1/{table}/` | Insert a row |
+| `PUT` | `/api/v1/{table}/{id}` | Update with the update schema |
+| `PATCH` | `/api/v1/{table}/{id}` | Update with a partial JSON body |
+| `DELETE` | `/api/v1/{table}/{id}` | Delete a row |
+| `GET` | `/api/v1/{table}/count/total` | Return `{"count": n}` |
 
-All list endpoints (`GET /api/v1/{table}/`) support:
+List routes accept:
 
-- `skip` - Number of items to skip (default: 0)
-- `limit` - Maximum items to return (default: 100, max: 1000)
-- `sort_by` - Column name to sort by
-- `order` - Sort direction: `asc` or `desc` (default: `asc`)
+| Query parameter | Meaning |
+| --- | --- |
+| `skip` | Rows to skip. Default `0`. |
+| `limit` | Page size. Default `100`, maximum `1000`. |
+| `sort_by` | Column to sort by. |
+| `order` | `asc` or `desc`. Default `asc`. |
+| any other column name | Exact-match filter. Unknown columns are ignored. |
 
-### Filtering
-
-**Condition-based filtering** is available on all list endpoints. You can filter by any column in the table by passing the column name as a query parameter.
-
-**How it works:**
-- Pass any column name as a query parameter with its value
-- Multiple filters are combined with `AND` logic
-- Only valid column names are accepted (invalid columns are ignored)
-- Filtering works alongside pagination and sorting
-
-**Filtering Examples:**
+Multiple filters are combined with `AND`.
 
 ```bash
-# Filter by a single column
-curl "http://localhost:8000/api/v1/courses/?course_name=Mathematics"
-
-# Filter by multiple columns (AND logic)
-curl "http://localhost:8000/api/v1/courses/?course_name=Physics&teacher_id=2"
-
-# Filter students by email
-curl "http://localhost:8000/api/v1/students/?email=alice@example.com"
-
-# Combine filtering with pagination and sorting
 curl "http://localhost:8000/api/v1/courses/?teacher_id=1&limit=10&sort_by=course_name&order=asc"
 
-# Filter by date (if your table has date columns)
-curl "http://localhost:8000/api/v1/students/?enrollment_date=2025-01-01"
-```
-
-**Note:** Filter values are matched exactly (equality). For more complex filtering (range queries, LIKE, etc.), you can extend the generated service layer.
-
-### Example Usage
-
-```bash
-# Get all items with pagination
-curl "http://localhost:8000/api/v1/users/?skip=0&limit=10&sort_by=created_at&order=desc"
-
-# Filter by column value
-curl "http://localhost:8000/api/v1/courses/?course_name=Mathematics"
-
-# Multiple filters combined with AND
-curl "http://localhost:8000/api/v1/students/?first_name=Alice&email=alice@example.com"
-
-# Combine filtering, pagination, and sorting
-curl "http://localhost:8000/api/v1/courses/?teacher_id=1&limit=10&sort_by=course_name&order=asc"
-
-# Get user by ID
-curl "http://localhost:8000/api/v1/users/1"
-
-# Create a new user
 curl -X POST "http://localhost:8000/api/v1/users/" \
   -H "Content-Type: application/json" \
   -d '{"name": "John Doe", "email": "john@example.com"}'
-
-# Update user
-curl -X PUT "http://localhost:8000/api/v1/users/1" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "Jane Doe", "email": "jane@example.com"}'
-
-# Delete user
-curl -X DELETE "http://localhost:8000/api/v1/users/1"
 ```
 
-## 🏗️ Architecture
+Filters compare equal values. Range queries and `LIKE` are not generated. Add those in the generated service if you need them.
 
-The generated projects follow industry best practices:
+## How generation works
 
-- **Separation of Concerns**: Models, Services, and Routes are cleanly separated
-- **Service Layer**: Business logic lives in services, not in routes
-- **Type Safety**: Full type hints with Pydantic models
-- **Dependency Injection**: Ready for dependency injection patterns
-- **Error Handling**: Proper HTTP status codes and error messages
+1. Open the database named in `.env` and run a connection check.
+2. Inspect every table with SQLAlchemy: columns, primary keys, and foreign keys.
+3. Map column types to SQLAlchemy columns and Pydantic fields.
+4. Write models, schemas, services, and routers.
+5. Write `app/main.py`, `requirements.txt`, `.env`, and a short README inside the output directory.
 
-## 🔧 How It Works
+Primary keys are omitted from create bodies. Update bodies make every non-key column optional. Integer primary keys are marked autoincrement in ORM models.
 
-1. **Connect** to your database using the configured settings
-2. **Discover** all tables/collections and their schemas automatically
-3. **Generate** REST API endpoints for each table
-4. **Create** Pydantic models dynamically based on database schema
-5. **Implement** full CRUD operations with proper validation
+## Project layout
 
-## 🗄️ Database Support
+| Path | Role |
+| --- | --- |
+| `generate.py` | Example entry point |
+| `fast_schemify.py` | Connects, discovers schema, and writes the project |
+| `config.py` | Settings loaded from `.env` |
+| `database/connections.py` | MySQL, PostgreSQL, and SQLite connections |
+| `database/schema_discovery.py` | Table and column inspection |
 
-### SQL Databases (MySQL, PostgreSQL, SQLite)
+## Contributing
 
-- Automatic primary key detection
-- Foreign key relationship awareness
-- Column type inference
-- Transaction support
-- SQLAlchemy ORM integration
+1. Fork the repository.
+2. Create a branch: `git checkout -b feature/your-change`
+3. Commit your change.
+4. Open a pull request against [FastSchemify](https://github.com/mulukenmenberu/FastSchemify).
 
-### MongoDB
+Open an issue before a large change so the approach can be agreed first.
 
-- Schema inference from sample documents
-- Automatic ObjectId handling
-- Collection-based operations
-- Flexible document structure support
+## License
 
-## 🤝 Contributing
+MIT. See [LICENSE](LICENSE).
 
-Contributions are welcome! Please feel free to submit a Pull Request. For major changes, please open an issue first to discuss what you would like to change.
+## Acknowledgments
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-Please make sure to update tests as appropriate and follow the existing code style.
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- Built with [FastAPI](https://fastapi.tiangolo.com/)
-- Database support via [SQLAlchemy](https://www.sqlalchemy.org/)
-- Schema validation with [Pydantic](https://docs.pydantic.dev/)
-
-## 📧 Support
-
-For issues, questions, or contributions, please open an issue on [GitHub](https://github.com/yourusername/fastapi-schema-generator/issues).
-
----
-
-Made with ❤️ for the FastAPI community
+- [FastAPI](https://fastapi.tiangolo.com/)
+- [SQLAlchemy](https://www.sqlalchemy.org/)
+- [Pydantic](https://docs.pydantic.dev/)
