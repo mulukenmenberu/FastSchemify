@@ -2,11 +2,8 @@
 Database connection handlers for multiple database types
 """
 from typing import Optional, Dict, Any, List
-from sqlalchemy import create_engine, inspect, MetaData, Table, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Engine
-from pymongo import MongoClient
-import aiosqlite
-import json
 from config import settings
 
 
@@ -15,7 +12,6 @@ class DatabaseConnection:
     
     def __init__(self):
         self.engine: Optional[Engine] = None
-        self.client: Optional[Any] = None
         self.connection_string: Optional[str] = None
     
     def connect(self) -> bool:
@@ -27,11 +23,11 @@ class DatabaseConnection:
         raise NotImplementedError
     
     def get_tables(self) -> List[str]:
-        """Get list of table/collection names"""
+        """Get list of table names"""
         raise NotImplementedError
     
     def get_schema(self, table_name: str) -> Dict[str, Any]:
-        """Get schema for a specific table/collection"""
+        """Get schema for a specific table"""
         raise NotImplementedError
 
 
@@ -219,76 +215,6 @@ class SQLiteConnection(DatabaseConnection):
         return schema
 
 
-class MongoDBConnection(DatabaseConnection):
-    """MongoDB database connection"""
-    
-    def connect(self) -> bool:
-        try:
-            if settings.db_uri:
-                self.connection_string = settings.db_uri
-            else:
-                # Handle authentication if provided
-                if settings.db_user and settings.db_password:
-                    self.connection_string = (
-                        f"mongodb://{settings.db_user}:{settings.db_password}"
-                        f"@{settings.db_host or 'localhost'}:{settings.db_port or 27017}/{settings.db_name}"
-                    )
-                else:
-                    # No authentication
-                    self.connection_string = (
-                        f"mongodb://{settings.db_host or 'localhost'}:{settings.db_port or 27017}/{settings.db_name}"
-                    )
-            self.client = MongoClient(self.connection_string)
-            # Test connection
-            self.client.admin.command('ping')
-            return True
-        except Exception as e:
-            print(f"MongoDB connection error: {e}")
-            return False
-    
-    def disconnect(self):
-        if self.client:
-            self.client.close()
-    
-    def get_tables(self) -> List[str]:
-        if not self.client:
-            return []
-        db = self.client[settings.db_name]
-        return db.list_collection_names()
-    
-    def get_schema(self, collection_name: str) -> Dict[str, Any]:
-        """Infer schema from MongoDB collection sample documents"""
-        if not self.client:
-            return {}
-        
-        db = self.client[settings.db_name]
-        collection = db[collection_name]
-        
-        # Sample documents to infer schema
-        sample_docs = list(collection.find().limit(100))
-        
-        schema = {
-            "collection_name": collection_name,
-            "columns": {},
-            "primary_keys": ["_id"],  # MongoDB always has _id
-            "foreign_keys": []
-        }
-        
-        # Infer schema from sample documents
-        if sample_docs:
-            for doc in sample_docs:
-                for key, value in doc.items():
-                    if key not in schema["columns"]:
-                        schema["columns"][key] = {
-                            "type": type(value).__name__,
-                            "nullable": True,
-                            "default": None,
-                            "primary_key": key == "_id"
-                        }
-        
-        return schema
-
-
 def get_database_connection() -> Optional[DatabaseConnection]:
     """Factory function to get appropriate database connection"""
     db_type = settings.db_type or ""
@@ -300,8 +226,6 @@ def get_database_connection() -> Optional[DatabaseConnection]:
         return PostgreSQLConnection()
     elif db_type == "sqlite":
         return SQLiteConnection()
-    elif db_type == "mongodb" or db_type == "mongo":
-        return MongoDBConnection()
     else:
         raise ValueError(f"Unsupported database type: {db_type}")
 

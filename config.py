@@ -9,13 +9,12 @@ class Settings(BaseSettings):
     """Application settings"""
     
     # Database connection settings
-    db_type: Optional[str] = None  # mysql, postgresql, mongodb, sqlite
+    db_type: Optional[str] = None  # mysql, postgresql, sqlite
     db_host: Optional[str] = None
     db_port: Optional[int] = None
     db_name: Optional[str] = None
     db_user: Optional[str] = None
     db_password: Optional[str] = None
-    db_uri: Optional[str] = None  # For MongoDB or full connection strings
     
     # SQLite specific
     sqlite_path: Optional[str] = None
