@@ -13,7 +13,8 @@
 FastSchemify reads the live schema of a relational database and writes a runnable FastAPI application. Each table becomes a router with list, read, create, update, and delete endpoints, plus Pydantic request models and OpenAPI docs.
 
 It does not create or migrate the database. Point it at a database you already have.
-<img width="1920" height="1080" alt="invoiceindex-architecture" src="https://github.com/user-attachments/assets/0ede47c0-670f-429d-9e6d-db63cacd2547" />
+<img width="1920" height="1080" alt="fastapi-schema-generator-architecture" src="https://github.com/user-attachments/assets/918f92dd-381d-4935-80de-2de3ab9458bd" />
+
 
 
 ## What you get
